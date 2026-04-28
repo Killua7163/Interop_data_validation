@@ -1,1 +1,15 @@
-\venv
+venv
+# dbt
+sdtm_observability/target/
+sdtm_observability/dbt_packages/
+sdtm_observability/logs/
+sdtm_observability/*.duckdb
+
+# Great Expectations
+sdtm_observability/great_expectations/uncommitted/
+
+# Environment
+sdtm_observability/.env
+sdtm_observability/__pycache__/
+sdtm_observability/*.pyc
+sdtm_observability/.DS_Store

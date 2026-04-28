@@ -1,0 +1,14 @@
+# dbt
+target/
+dbt_packages/
+logs/
+*.duckdb
+
+# Great Expectations
+great_expectations/uncommitted/
+
+# Environment
+.env
+__pycache__/
+*.pyc
+.DS_Store

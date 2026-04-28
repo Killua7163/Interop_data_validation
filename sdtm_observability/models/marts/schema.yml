@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: mart_patient_summary
+    description: >
+      Patient-level summary table joining all 4 SDTM domains.
+      One row per subject. Primary table for the clinical agent.
+    tests:
+      # Elementary: row count should not drop unexpectedly between runs
+      - elementary.volume_anomalies:
+          timestamp_column: _loaded_at
+
+    columns:
+      - name: subject_id
+        tests: [not_null, unique]
+
+      - name: best_response
+        tests:
+          - accepted_values:
+              values: ['CR', 'PR', 'SD', 'PD', 'NE']
+
+      - name: max_ae_grade
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 5
+
+      - name: total_cycles
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 20
+
+  - name: mart_ae_safety_signals
+    description: >
+      AE-level safety signal summary. Flags terms seen in 2+ subjects at Grade 3+.
+      Used by the SMB and the observability agent.
+    tests:
+      - elementary.volume_anomalies:
+          timestamp_column: _loaded_at
+
+    columns:
+      - name: ae_term
+        tests: [not_null, unique]
+
+      - name: max_grade
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 5
+
+      - name: serious_rate_pct
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100

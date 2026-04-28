@@ -1,0 +1,20 @@
+sdtm_observability:
+  target: dev
+  outputs:
+
+    # ── Local development (DuckDB) ─────────────────────────
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'sdtm_dev.duckdb') }}"
+      threads: 4
+
+    # ── Production (BigQuery) ─────────────────────────────
+    # Activate with: dbt run --target prod
+    prod:
+      type: bigquery
+      method: oauth                        # uses gcloud auth application-default login
+      project: "{{ env_var('GCP_PROJECT_ID', 'your-gcp-project-id') }}"
+      dataset: sdtm_observability
+      location: US
+      threads: 4
+      timeout_seconds: 300

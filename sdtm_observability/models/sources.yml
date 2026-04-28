@@ -1,0 +1,79 @@
+version: 2
+
+sources:
+  - name: sdtm_raw
+    description: >
+      Raw SDTM domain CSV files for ONCO-2024-INT clinical trial.
+      Located in data/raw/. Each file maps to one CDISC SDTM domain.
+    schema: main
+    meta:
+      study_id: ONCO-2024-INT
+      standard: CDISC SDTM v3.3
+
+    tables:
+      - name: ae
+        description: Adverse Events domain — one row per AE per subject.
+        identifier: "read_csv_auto('data/raw/ae.csv')"
+        columns:
+          - name: USUBJID
+            description: Unique subject identifier
+            tests: [not_null, relationships: {to: ref('stg_ex'), field: USUBJID}]
+          - name: AESEQ
+            description: Sequence number of AE within subject
+            tests: [not_null]
+          - name: AEDECOD
+            description: Standardised MedDRA AE term
+            tests: [not_null]
+          - name: AETOXGR
+            description: CTCAE toxicity grade (1–5)
+            tests:
+              - not_null
+              - accepted_values:
+                  values: [1, 2, 3, 4, 5]
+          - name: AESER
+            description: Serious AE flag
+            tests:
+              - accepted_values:
+                  values: ['Y', 'N']
+
+      - name: lb
+        description: Lab Results domain — one row per lab test per visit per subject.
+        identifier: "read_csv_auto('data/raw/lb.csv')"
+        columns:
+          - name: USUBJID
+            tests: [not_null]
+          - name: LBTESTCD
+            description: Lab test short code (ALT, WBC, etc.)
+            tests: [not_null]
+          - name: LBSTRESN
+            description: Numeric result in standard units
+            tests: [not_null]
+          - name: LBSTRESU
+            description: Standard result unit
+            tests: [not_null]
+
+      - name: rs
+        description: Disease Response domain — RECIST assessment per visit per subject.
+        identifier: "read_csv_auto('data/raw/rs.csv')"
+        columns:
+          - name: USUBJID
+            tests: [not_null]
+          - name: RSSTRESC
+            description: Response result (CR/PR/SD/PD)
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ['CR', 'PR', 'SD', 'PD', 'NE']
+
+      - name: ex
+        description: Exposure domain — dosing records per cycle per subject.
+        identifier: "read_csv_auto('data/raw/ex.csv')"
+        columns:
+          - name: USUBJID
+            tests: [not_null]
+          - name: EXTRT
+            description: Treatment name
+            tests: [not_null]
+          - name: EXDOSE
+            description: Dose amount
+            tests: [not_null]

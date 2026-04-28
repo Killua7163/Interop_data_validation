@@ -1,0 +1,142 @@
+version: 2
+
+models:
+  # ── stg_ae ────────────────────────────────────────────────
+  - name: stg_ae
+    description: >
+      Staged Adverse Events. One row per AE per subject.
+      Includes severity flags, duration, and high-grade indicator.
+    columns:
+      - name: subject_id
+        description: Unique subject identifier (USUBJID)
+        tests:
+          - not_null
+
+      - name: ae_seq
+        description: AE sequence number within subject
+        tests:
+          - not_null
+
+      - name: ae_toxicity_grade
+        description: CTCAE toxicity grade — must be 1 through 5
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+
+      - name: ae_serious_flag
+        description: Serious AE flag — must be Y or N only
+        tests:
+          - accepted_values:
+              values: ['Y', 'N']
+
+      - name: ae_severity
+        description: Severity text descriptor
+        tests:
+          - accepted_values:
+              values: ['MILD', 'MODERATE', 'SEVERE']
+
+      - name: ae_start_date
+        description: AE start date — must not be null
+        tests:
+          - not_null
+
+      - name: ae_duration_days
+        description: Duration in days — must be positive when present
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 365
+              row_condition: "ae_duration_days is not null"
+
+  # ── stg_lb ────────────────────────────────────────────────
+  - name: stg_lb
+    description: >
+      Staged Lab Results. One row per lab test per visit per subject.
+      Adds normal-range flagging and deviation scoring.
+    columns:
+      - name: subject_id
+        tests: [not_null]
+
+      - name: lab_test_code
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ALT', 'WBC', 'PLT', 'CREAT', 'HGB']
+
+      - name: result_numeric
+        description: Lab result value — must be positive
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 10000
+
+      - name: result_unit
+        tests: [not_null]
+
+      - name: abnormality_flag
+        description: LOW / NORMAL / HIGH classification
+        tests:
+          - accepted_values:
+              values: ['LOW', 'NORMAL', 'HIGH']
+
+      - name: lab_date
+        tests: [not_null]
+
+  # ── stg_rs ────────────────────────────────────────────────
+  - name: stg_rs
+    description: >
+      Staged Disease Response. One row per RECIST assessment per visit.
+      Adds response ranking for best-response logic.
+    columns:
+      - name: subject_id
+        tests: [not_null]
+
+      - name: response_result
+        description: RECIST category — CR, PR, SD, PD, or NE only
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CR', 'PR', 'SD', 'PD', 'NE']
+
+      - name: response_rank
+        description: Numeric rank (1=CR best, 4=PD worst)
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 5
+
+      - name: response_date
+        tests: [not_null]
+
+  # ── stg_ex ────────────────────────────────────────────────
+  - name: stg_ex
+    description: >
+      Staged Exposure. One row per dose cycle per subject.
+      Flags dose reductions and computes cycle gaps.
+    columns:
+      - name: subject_id
+        tests: [not_null]
+
+      - name: treatment_name
+        tests: [not_null]
+
+      - name: dose_amount
+        description: Dose amount — must be positive
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 500
+
+      - name: dose_intensity_pct
+        description: Dose as % of protocol maximum — must be 0–100
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+      - name: dose_start_date
+        tests: [not_null]
